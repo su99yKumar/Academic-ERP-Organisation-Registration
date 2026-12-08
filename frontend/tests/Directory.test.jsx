@@ -1,0 +1,11 @@
+import { render,screen,fireEvent } from '@testing-library/react';
+import { it,expect,vi,beforeEach } from 'vitest';
+import Directory from '../src/pages/Directory.jsx';
+import { useAuth } from '../src/auth/AuthProvider.jsx';
+import { api } from '../src/services/api.js';
+vi.mock('../src/auth/AuthProvider.jsx',()=>({useAuth:vi.fn()}));
+vi.mock('../src/services/api.js',()=>({api:{list:vi.fn(),get:vi.fn(),create:vi.fn(),update:vi.fn(),remove:vi.fn()}}));
+beforeEach(()=>{vi.clearAllMocks();api.list.mockResolvedValue({items:[{id:1,name:'Aster Demo',hrName:'HR',city:'Pune',country:'India',version:0}],totalElements:1,totalPages:1});});
+it('normal user only sees view',async()=>{useAuth.mockReturnValue({user:{role:'NORMAL_USER'}});render(<Directory/>);expect(await screen.findByText('Aster Demo')).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Edit'})).not.toBeInTheDocument();expect(screen.getByRole('button',{name:'View'})).toBeInTheDocument();});
+it('admin can open creation form',async()=>{useAuth.mockReturnValue({user:{role:'ADMIN'}});render(<Directory/>);fireEvent.click(screen.getByRole('button',{name:'+ Register organisation'}));expect(screen.getByRole('heading',{name:'Register organisation'})).toBeInTheDocument();});
+it('shows network error',async()=>{useAuth.mockReturnValue({user:{role:'ADMIN'}});api.list.mockRejectedValueOnce(new Error('Network unavailable'));render(<Directory/>);expect(await screen.findByRole('alert')).toHaveTextContent('Network unavailable');});

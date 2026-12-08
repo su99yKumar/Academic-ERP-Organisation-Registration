@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validate,normalize,initialValues} from '../src/utils/validation.js';
+const good={name:'Demo',hrName:'HR',hrEmail:'hr@example.org',hrPhone:'+91 90000 00000',addressLine:'Demo Road',city:'Pune',country:'India'};
+test('seven required fields',()=>assert.equal(Object.keys(validate(initialValues())).length,7));
+test('valid input',()=>assert.deepEqual(validate(good),{}));
+test('trim and normalize name',()=>assert.equal(normalize({...good,name:'  A   B  '}).name,'A B'));
+test('whitespace-only name',()=>assert.ok(validate({...good,name:'   '}).name));
+test('name length 150/151',()=>{assert.equal(validate({...good,name:'x'.repeat(150)}).name,undefined);assert.ok(validate({...good,name:'x'.repeat(151)}).name);});
+test('invalid email',()=>assert.ok(validate({...good,hrEmail:'bad'}).hrEmail));
+test('invalid phone digits',()=>assert.ok(validate({...good,hrPhone:'-------'}).hrPhone));
+test('reject JavaScript URL and credentials',()=>{assert.ok(validate({...good,website:'javascript:alert(1)'}).website);assert.ok(validate({...good,website:'https://a:b@example.org'}).website);});
+test('Unicode name and optional null',()=>{assert.deepEqual(validate({...good,name:'ತಂತ್ರಜ್ಞಾನ'}),{});assert.equal(normalize(good).website,null);});

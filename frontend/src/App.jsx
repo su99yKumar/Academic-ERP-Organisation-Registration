@@ -1,0 +1,10 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider,useAuth } from './auth/AuthProvider.jsx';
+import Directory from './pages/Directory.jsx';
+export function Protected({children}){
+ const auth=useAuth();
+ if(auth.status==='loading')return <main className="login"><section className="login-card" role="status">Checking your session…</section></main>;
+ if(auth.status!=='ready')return <main className="login"><section className="login-card"><div className="brand-mark">AE</div><span className="eyebrow">ACADEMIC ERP / OUTREACH</span><h1>{auth.status==='forbidden'?'Access not permitted':'Organisation directory'}</h1><p>{auth.status==='forbidden'?'This Google account is not an authorized outreach account.':'Sign in with your assigned Google account to access the organisation directory.'}</p>{auth.message&&<div role="alert" className="alert error">{auth.message}</div>}{auth.status==='forbidden'?<button onClick={auth.signOut}>Sign out and switch account</button>:auth.status==='error'?<><button onClick={()=>window.location.assign('/')}>Retry connection</button><button className="secondary" onClick={auth.signOut}>Clear session / switch account</button></>:<button onClick={auth.signIn}>Continue with Google</button>}<small>Authorized department employees only · Section 8.1</small></section></main>;
+ return <><header className="topbar"><div className="brand"><div className="brand-mark">AE</div><div><strong>Academic ERP</strong><small>Outreach workspace</small></div></div><div className="account"><div><strong>{auth.user.name}</strong><small>{auth.user.role==='ADMIN'?'Admin':'Normal User'} · {auth.user.email}</small></div><button className="secondary" onClick={auth.signOut}>Sign out</button></div></header><main className="workspace">{children}</main><footer>Academic ERP · Alumni &amp; Placement · Organisation Registration</footer></>;
+}
+export default function App(){return <BrowserRouter><AuthProvider><Routes><Route path="/" element={<Protected><Directory/></Protected>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes></AuthProvider></BrowserRouter>;}
